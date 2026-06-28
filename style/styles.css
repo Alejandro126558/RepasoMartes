@@ -1,0 +1,141 @@
+/* APLIQUE AL HOVER DEL BOTON DE REGISTRA SALIDA COLOR BOTON #c4dc26, #0d0f6 Y A LA LETRA #080202
+APLIQUE AL BOTON DE REGISTRAR ENTRADA COLOR DEL BORON  #f3a847, #4d83e6 Y A LA LETRA #0c0c5c */
+body {
+            font-family: 'Segoe UI', Tahoma, sans-serif;
+            min-height: 100vh;
+            background: linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.85)),
+                        url('../img/parking-bg.png') center/cover no-repeat fixed;
+            color: #fff;
+        }
+        
+        .navbar-custom {
+            background: rgba(15, 23, 42, 0.95) !important;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.4);
+        }
+        
+        .card-custom {
+            background: rgba(30, 41, 59, 0.85);
+            border: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
+        }
+        
+        .card-custom .card-header {
+            background: rgba(13, 110, 253, 0.25);
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+            border-radius: 14px 14px 0 0 !important;
+        }
+        
+        .stat-card {
+            background: rgba(13, 110, 253, 0.2);
+            border: 1px solid rgba(13, 110, 253, 0.4);
+            border-radius: 12px;
+            padding: 18px;
+            text-align: center;
+        }
+        
+        .stat-card .number {
+            font-size: 2.2rem;
+            font-weight: 700;
+            color: #60a5fa;
+        }
+        
+        .stat-card .label {
+            font-size: 0.9rem;
+            color: #cbd5e1;
+            text-transform: uppercase;
+        }
+        
+        .form-control-custom {
+            background: rgba(255,255,255,0.08);
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 8px;
+            padding: 12px 16px;
+            font-size: 1.1rem;
+            text-transform: uppercase;
+        }
+        
+        .form-control-custom:focus {
+            background: rgba(255,255,255,0.15);
+            border-color: #60a5fa;
+            color: #fff;
+        }
+        
+        .form-control-custom::placeholder {
+            color: #94a3b8;
+        }
+        
+        .btn-entrada {
+            background: linear-gradient(135deg, #10b981, #059669);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 8px;
+        }
+        
+        .btn-entrada:hover {
+            background: linear-gradient(135deg, #059669, #047857);
+            color: #fff;
+        }
+        
+        .btn-salida {
+            background: linear-gradient(135deg, #ef4444, #dc2626);
+            border: none;
+            color: #fff;
+            font-weight: 600;
+            padding: 12px 24px;
+            border-radius: 8px;
+        }
+        
+        .btn-salida:hover {
+            background: linear-gradient(135deg, #dc2626, #b91c1c);
+            color: #fff;
+        }
+        
+        .table-custom {
+            color: #e2e8f0;
+        }
+        
+        .table-custom thead {
+            background: rgba(13, 110, 253, 0.3);
+        }
+        
+        .table-custom th {
+            border: none;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 0.85rem;
+        }
+        
+        .table-custom td {
+            border-color: rgba(255,255,255,0.08);
+        }
+        
+        .badge-activo {
+            background: #f59e0b;
+            color: #000;
+        }
+        
+        .badge-salida {
+            background: #10b981;
+            color: #fff;
+        }
+        
+        .tarifa-badge {
+            background: rgba(96,165,250,0.2);
+            border: 1px solid rgba(96,165,250,0.5);
+            color: #93c5fd;
+            padding: 6px 14px;
+            border-radius: 20px;
+            font-weight: 600;
+        }
+        
+        .footer-custom {
+            background: rgba(15, 23, 42, 0.9);
+            border-top: 1px solid rgba(255,255,255,0.1);
+            padding: 16px 0;
+            margin-top: 40px;
+            color: #94a3b8;
+        }

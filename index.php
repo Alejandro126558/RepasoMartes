@@ -4,12 +4,16 @@
    ============================================================ */
 
 // Configurar zona horaria de Colombia
-
+date_default_timezone_set('America/Bogota');
 
 // DECLARAR Variable con la tarifa por hora
 
-
-// Incluir la conexión a la Base de Datos de conexión 
+$tarifa_hora = 2950;
+$hora_actual = date('H:i:s');
+// Incluir la conexión a la Base de Datos
+require_once __DIR__ . '/conexion/config.php';
+$db = new Database();
+$pdo = $db->conectar();
 
 // Variables para mostrar mensajes
 $mensaje = '';
@@ -19,7 +23,7 @@ $tipo_mensaje = ''; // success, danger, warning
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     
     // Obtener la acción y la placa del formulario
-    $accion = $_POST['?????'] ?? '';
+    $accion = $_POST['accion'] ?? '';
     $placa = strtoupper(trim($_POST['placa'] ?? ''));
     
     // Validar que la placa no esté vacía
@@ -29,22 +33,22 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     } else {
         
         // Buscar si la placa tiene un registro activo (sin hora de salida)
-        $sql_buscar = "SELECT ???????";
+        $sql_buscar = "SELECT id, placa, hora_entrada FROM ingreso_garcia WHERE placa = :placa AND hora_salida IS NULL LIMIT 1";
         $stmt_buscar = $pdo->prepare($sql_buscar);
-        $stmt_buscar->execute([?????]);
+        $stmt_buscar->execute(['placa' => $placa]);
         $registro_activo = $stmt_buscar->fetch(PDO::FETCH_ASSOC);
         
         // Hora actual de Colombia
-        $hora_actual = date('???????');
+        $hora_actual = date('Y-m-d H:i:s');
         
         // ===== REGISTRAR ENTRADA =====
-        if ($accion === '??????') {
+        if ($accion === 'entrada') {
             
             // Si ya hay un registro activo para esa placa
             if ($registro_activo) {
-                
+
                 // Calcular horas y valor a pagar
-                $hora_entrada = strtotime($registro_activo['????????']);
+                $hora_entrada = strtotime($registro_activo['hora_entrada']);
                 $hora_salida = strtotime($hora_actual);
                 $diferencia_segundos = $hora_salida - $hora_entrada;
                 $horas = ceil($diferencia_segundos / 3600);
@@ -52,12 +56,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $valor = $horas * $tarifa_hora;
                 
                 // Actualizar el registro con la hora de salida y valor
-                $sql_update = "??????";
+                $sql_update = "UPDATE ingreso_garcia SET hora_salida = :salida, valor = :valor WHERE id = :id";
                 $stmt_update = $pdo->prepare($sql_update);
                 $stmt_update->execute([
-                    'salida' => ??????,
-                    'valor' => ???????,
-                    'id' => $registro_activo['?????']
+                    'salida' => $hora_actual,
+                    'valor' => $valor,
+                    'id' => $registro_activo['id']
                 ]);
                 
                 $mensaje = "⚠️ Salida automática aplicada a la placa <b>$placa</b>. "
@@ -67,11 +71,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 
             } else {
                 // No hay registro activo, registrar nueva entrada
-                $sql_insert = "????????";
+                $sql_insert = "INSERT INTO ingreso_garcia (placa, hora_entrada) VALUES (:placa, :entrada)";
                 $stmt_insert = $pdo->prepare($sql_insert);
                 $stmt_insert->execute([
-                    'placa' => ?????,
-                    'entrada' => ?????????
+                    'placa' => $placa,
+                    'entrada' => $hora_actual
                 ]);
                 
                 $mensaje = "✅ Entrada registrada para la placa <b>$placa</b>.";
@@ -80,7 +84,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
         }
         
         // ===== REGISTRAR SALIDA =====
-        if ($accion === '???????') {
+        if ($accion === 'salida') {
             
             // Si no hay registro activo
             if (!$registro_activo) {
@@ -89,7 +93,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             } else {
                 
                 // Calcular horas y valor a pagar
-                $hora_entrada = strtotime($registro_activo['??????']);
+                $hora_entrada = strtotime($registro_activo['hora_entrada']);
                 $hora_salida = strtotime($hora_actual);
                 $diferencia_segundos = $hora_salida - $hora_entrada;
                 $horas = ceil($diferencia_segundos / 3600);
@@ -97,12 +101,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 $valor = $horas * $tarifa_hora;
                 
                 // Actualizar el registro con la hora de salida y valor
-                $sql_update = "????????";
+                $sql_update = "UPDATE ingreso_garcia SET hora_salida = :salida, valor = :valor WHERE id = :id";
                 $stmt_update = $pdo->prepare($sql_update);
                 $stmt_update->execute([
-                    'salida' => ???????,
-                    'valor' => ??????,
-                    'id' => $registro_activo['????']
+                    'salida' => $hora_actual,
+                    'valor' => $valor,
+                    'id' => $registro_activo['id']
                 ]);
                 
                 $mensaje = "🚗 Salida registrada para <b>$placa</b>. "
@@ -114,12 +118,12 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 }
 
 // Consultar los últimos 10 registros para mostrarlos en el index
-$sql_registros = "?????????";
+$sql_registros = "SELECT id, placa, hora_entrada, hora_salida, valor FROM ingreso_garcia ORDER BY id DESC LIMIT 10";
 $stmt_registros = $pdo->query($sql_registros);
 $registros = $stmt_registros->fetchAll(PDO::FETCH_ASSOC);
 
 // Contar vehículos activos (sin hora de salida) para mostrarlos el index
-$sql_activos = "?????????";
+$sql_activos = "SELECT COUNT(*) as total FROM ingreso_garcia WHERE hora_salida IS NULL";
 $stmt_activos = $pdo->query($sql_activos);
 $vehiculos_activos = $stmt_activos->fetch(PDO::FETCH_ASSOC)['total'];
 ?>
@@ -128,159 +132,9 @@ $vehiculos_activos = $stmt_activos->fetch(PDO::FETCH_ASSOC)['total'];
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    
-    // COLOCAR EN EL TITULO "PARQUEADERO SUS NOMBRES COMPLETOS"
-    
-    <title></title>
-    
-    <!-- Bootstrap 5 -->
-    // VINCULAR BOOTSTRAP CSS LOCALMENTE
-    // VINCULAR BOOTSTRAP ICONS CSS CON LA RUTA EN INTERNET.
-    // VINCULAR LOS ESTILOS CSS EN UNA CARPETA INDEPENDIENTE LLAMADA STYLE
-    //VINCULAR LA IMAGEN ENTREGADA COMO FONDO
-    // APLIQUE AL HOVER DEL BOTON DE REGISTRA SALIDA COLOR BOTON #c4dc26, #0d0f6 Y A LA LETRA #080202
-    // APLIQUE AL BOTON DE REGISTRAR ENTRADA COLOR DEL BORON  #f3a847, #4d83e6 Y A LA LETRA #0c0c5c
-    <style>
-        body {
-            font-family: 'Segoe UI', Tahoma, sans-serif;
-            min-height: 100vh;
-            background: linear-gradient(rgba(15, 23, 42, 0.75), rgba(15, 23, 42, 0.85)),
-                        url('??????') center/cover no-repeat fixed;
-            color: #fff;
-        }
-        
-        .navbar-custom {
-            background: rgba(15, 23, 42, 0.95) !important;
-            box-shadow: 0 2px 12px rgba(0,0,0,0.4);
-        }
-        
-        .card-custom {
-            background: rgba(30, 41, 59, 0.85);
-            border: 1px solid rgba(255,255,255,0.1);
-            border-radius: 14px;
-            box-shadow: 0 8px 32px rgba(0,0,0,0.35);
-        }
-        
-        .card-custom .card-header {
-            background: rgba(13, 110, 253, 0.25);
-            border-bottom: 1px solid rgba(255,255,255,0.1);
-            border-radius: 14px 14px 0 0 !important;
-        }
-        
-        .stat-card {
-            background: rgba(13, 110, 253, 0.2);
-            border: 1px solid rgba(13, 110, 253, 0.4);
-            border-radius: 12px;
-            padding: 18px;
-            text-align: center;
-        }
-        
-        .stat-card .number {
-            font-size: 2.2rem;
-            font-weight: 700;
-            color: #60a5fa;
-        }
-        
-        .stat-card .label {
-            font-size: 0.9rem;
-            color: #cbd5e1;
-            text-transform: uppercase;
-        }
-        
-        .form-control-custom {
-            background: rgba(255,255,255,0.08);
-            border: 1px solid rgba(255,255,255,0.2);
-            color: #fff;
-            border-radius: 8px;
-            padding: 12px 16px;
-            font-size: 1.1rem;
-            text-transform: uppercase;
-        }
-        
-        .form-control-custom:focus {
-            background: rgba(255,255,255,0.15);
-            border-color: #60a5fa;
-            color: #fff;
-        }
-        
-        .form-control-custom::placeholder {
-            color: #94a3b8;
-        }
-        
-        .btn-entrada {
-            background: linear-gradient(135deg, #10b981, #059669);
-            border: none;
-            color: #fff;
-            font-weight: 600;
-            padding: 12px 24px;
-            border-radius: 8px;
-        }
-        
-        .btn-entrada:hover {
-            background: linear-gradient(135deg, #059669, #047857);
-            color: #fff;
-        }
-        
-        .btn-salida {
-            background: linear-gradient(135deg, #ef4444, #dc2626);
-            border: none;
-            color: #fff;
-            font-weight: 600;
-            padding: 12px 24px;
-            border-radius: 8px;
-        }
-        
-        .btn-salida:hover {
-            background: linear-gradient(135deg, #dc2626, #b91c1c);
-            color: #fff;
-        }
-        
-        .table-custom {
-            color: #e2e8f0;
-        }
-        
-        .table-custom thead {
-            background: rgba(13, 110, 253, 0.3);
-        }
-        
-        .table-custom th {
-            border: none;
-            font-weight: 600;
-            text-transform: uppercase;
-            font-size: 0.85rem;
-        }
-        
-        .table-custom td {
-            border-color: rgba(255,255,255,0.08);
-        }
-        
-        .badge-activo {
-            background: #f59e0b;
-            color: #000;
-        }
-        
-        .badge-salida {
-            background: #10b981;
-            color: #fff;
-        }
-        
-        .tarifa-badge {
-            background: rgba(96,165,250,0.2);
-            border: 1px solid rgba(96,165,250,0.5);
-            color: #93c5fd;
-            padding: 6px 14px;
-            border-radius: 20px;
-            font-weight: 600;
-        }
-        
-        .footer-custom {
-            background: rgba(15, 23, 42, 0.9);
-            border-top: 1px solid rgba(255,255,255,0.1);
-            padding: 16px 0;
-            margin-top: 40px;
-            color: #94a3b8;
-        }
-    </style>
+    <link rel="stylesheet" href="style/css/bootstrap.min.css">
+    <link rel="stylesheet" href="style/styles.css">
+    <title>PARQUEADERO ALEJANDRO GARCIA GARCIA</title>
 </head>
 <body>
 
@@ -312,14 +166,14 @@ $vehiculos_activos = $stmt_activos->fetch(PDO::FETCH_ASSOC)['total'];
         <div class="col-md-4">
             <div class="stat-card">
                 // MOSTRAR LA HORA ACTUAL
-                <div class="number"><?= ????????? ?></div>
+                <div class="number"><?= $hora_actual ?></div>
                 <div class="label">Hora actual (COL)</div>
             </div>
         </div>
         <div class="col-md-4">
             <div class="stat-card">
                     //MOSTRAR LA TARIFA POR HORA
-                <div class="number">$<?= number_format(?????, 0, ',', '.') ?></div>
+                <div class="number">$<?= number_format($tarifa_hora, 0, ',', '.') ?></div>
                 <div class="label">Tarifa por hora</div>
             </div>
         </div>
@@ -459,9 +313,9 @@ $vehiculos_activos = $stmt_activos->fetch(PDO::FETCH_ASSOC)['total'];
                                         <?php endif; ?>
                                     </td>
                                     <td class="text-end">
-                                        <?php if ($r['valor_pagar']): ?>
+                                        <?php if ($r['valor']): ?>
                                             <span class="fw-bold text-success">
-                                                $<?= number_format($r['valor_pagar'], 0, ',', '.') ?>
+                                                $<?= number_format($r['valor'], 0, ',', '.') ?>
                                             </span>
                                         <?php else: ?>
                                             <span class="text-muted">—</span>
